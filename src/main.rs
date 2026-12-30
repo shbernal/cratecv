@@ -39,7 +39,7 @@ enum Command {
         /// A file, or a directory to name the file in.
         #[arg(short, long)]
         output: Option<PathBuf>,
-        /// Write the PDF even when the page count is exceeded.
+        /// Write the PDF even if page count or loose line checks fail. Exit status is unchanged.
         #[arg(long)]
         allow_overflow: bool,
         #[arg(long)]
@@ -162,9 +162,7 @@ fn build(input: &Path, flags: Flags, allow_overflow: bool) -> Result<ExitCode, E
 
     eprint!("{}", cratecv::report::summary(&report, &shown(input)));
 
-    // A page count over the limit is a defect, so nothing is written and a
-    // previous good PDF at the same path survives. Loose lines are advice.
-    if !report.fits() && !allow_overflow {
+    if !report.ok && !allow_overflow {
         eprintln!("Nothing written. Pass --allow-overflow to write it anyway.");
         return Ok(ExitCode::from(code::FAILED));
     }
@@ -257,7 +255,12 @@ fn watch(input: &Path, flags: Flags) -> Result<ExitCode, Error> {
         .map_err(watch_failed)?;
 
     eprintln!("Watching {}. Ctrl-C to stop.", input.display());
-    let _ = build(&input, flags.clone(), true);
+    let rebuild = || {
+        if let Err(why) = build(&input, flags.clone(), true) {
+            report_error(&why);
+        }
+    };
+    rebuild();
 
     while let Ok(event) = rx.recv() {
         let touched = event
@@ -268,9 +271,7 @@ fn watch(input: &Path, flags: Flags) -> Result<ExitCode, Error> {
         }
         while rx.recv_timeout(DEBOUNCE).is_ok() {}
         eprintln!("---");
-        if let Err(why) = build(&input, flags.clone(), true) {
-            report_error(&why);
-        }
+        rebuild();
     }
     Ok(code::OK)
 }

@@ -121,6 +121,23 @@ fn error_severity_turns_the_same_advice_into_a_failure() {
 }
 
 #[test]
+fn loose_lines_at_error_preserve_the_last_pdf_unless_overridden() {
+    let machine =
+        Machine::new("strict-build").with_config("check:\n  looseLines:\n    severity: error\n");
+    let pdf = machine.file("out.pdf", "previous build");
+    let path = pdf.to_str().unwrap();
+    let input = "tests/fixtures/short-line.yaml";
+
+    let out = machine.run(&["build", input, "-o", path]);
+    assert_eq!(code(&out), 1);
+    assert!(std::fs::read(&pdf).unwrap() == b"previous build");
+
+    let out = machine.run(&["build", input, "-o", path, "--allow-overflow"]);
+    assert_eq!(code(&out), 1);
+    assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF-"));
+}
+
+#[test]
 fn a_threshold_can_be_moved_without_silencing_the_check() {
     let machine =
         Machine::new("threshold").with_config("check:\n  looseLines:\n    shortLine: 0.1\n");
