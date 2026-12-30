@@ -3,13 +3,11 @@
 Compile a YAML resume into a one-page PDF, and get told what is wrong with it
 in a form a script can read.
 
-A resume has hard constraints that a word processor will not enforce: it has to
-fit one page, its bullets should fill the width they are given, and it has to
-survive the text extractor an applicant tracking system will run over it.
-`cratecv` treats those as compile errors rather than as matters of taste.
+`cratecv` checks the page count and bullet lengths as it typesets your resume.
+You can make short lines fail the build or keep them as warnings.
 
-- One page is a build failure, not a warning. Nothing is written when the
-  resume runs over, and the report says by how much.
+- By default, a resume longer than one page fails the build. The report
+  says how far the content runs over, and the previous PDF stays intact.
 - Bullets that end far short of the line are reported with their path into the
   YAML and their fill ratio, so the next revision can be precise.
 - Output is tagged PDF with embedded fonts and passes PDF/UA-1 validation, so
@@ -36,12 +34,12 @@ out identically on every machine.
 ## Use
 
 ```bash
-cratecv init                        # a starter resume, and a config if there is none
-cratecv build cv.yaml -o cv.pdf     # compile, refusing to overflow a page
-cratecv check cv.yaml --json        # layout report, no file written
-cratecv preview cv.yaml -o cv.png   # what the page looks like
-cratecv watch cv.yaml               # recompile while editing
-cratecv schema                      # JSON Schema for the resume format
+cratecv init                            # create resume.yaml and any missing config
+cratecv build resume.yaml -o cv.pdf     # compile, refusing to overflow a page
+cratecv check resume.yaml --json        # layout report, no file written
+cratecv preview resume.yaml -o cv.png   # what the page looks like
+cratecv watch resume.yaml               # recompile while editing
+cratecv schema                          # JSON Schema for the resume format
 ```
 
 ## Docs
