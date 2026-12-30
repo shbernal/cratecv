@@ -239,13 +239,19 @@ fn preview(input: &Path, flags: Flags) -> Result<ExitCode, Error> {
 const DEBOUNCE: Duration = Duration::from_millis(200);
 
 fn watch(input: &Path, flags: Flags) -> Result<ExitCode, Error> {
-    use notify::{RecursiveMode, Watcher};
+    use notify::{Config, EventKindMask, RecommendedWatcher, RecursiveMode, Watcher};
 
     let input = input.canonicalize()?;
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut watcher = notify::recommended_watcher(move |event| {
-        let _ = tx.send(event);
-    })
+    // Opening the input during a build must not trigger another build.
+    let config =
+        Config::default().with_event_kinds(EventKindMask::CORE | EventKindMask::ACCESS_CLOSE);
+    let mut watcher = RecommendedWatcher::new(
+        move |event| {
+            let _ = tx.send(event);
+        },
+        config,
+    )
     .map_err(watch_failed)?;
 
     // Editors replace rather than rewrite, so the directory is what to watch.
