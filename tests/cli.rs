@@ -13,7 +13,11 @@ fn workspace(name: &str) -> PathBuf {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(BIN).args(args).output().expect("cratecv runs")
+    Command::new(BIN)
+        .env("XDG_CONFIG_HOME", env!("CARGO_TARGET_TMPDIR"))
+        .args(args)
+        .output()
+        .expect("cratecv runs")
 }
 
 fn code(output: &Output) -> i32 {
